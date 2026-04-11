@@ -1,6 +1,6 @@
 from typing import Callable, Optional
 
-from main import TailchatBaseClient, strip_mention_tag
+from .main import TailchatBaseClient, strip_mention_tag
 
 
 async def textmsg_help(
@@ -48,7 +48,9 @@ class CommandHelper:
         self.register("echo", self._echo, "Echo the message")
         self.register("time", self._time, "Show the current time")
 
-    def register(self, name: str, handler: Callable[[list[str]], str], description: str = ""):
+    def register(
+        self, name: str, handler: Callable[[list[str]], str], description: str = ""
+    ):
         self.commands[name] = handler
         self.command_descriptions[name] = description
 
@@ -58,7 +60,12 @@ class CommandHelper:
             if cmd in self.commands:
                 return f"Usage: /{cmd}"
             return f"Unknown command: {cmd}"
-        command_list = "\n".join([f"{c}: {description}" for c, description in self.command_descriptions.items()])
+        command_list = "\n".join(
+            [
+                f"{c}: {description}"
+                for c, description in self.command_descriptions.items()
+            ]
+        )
         return f"Available commands:\n{command_list}"
 
     def _ping(self, args: list[str]) -> str:
@@ -93,4 +100,3 @@ async def command_handler(client: TailchatBaseClient, payload: dict):
     result = command_helper.handle(strip_mention_tag(payload.get("messageSnippet", "")))
     if result:
         await textmsg_help(client, payload, lambda x: result)
-   

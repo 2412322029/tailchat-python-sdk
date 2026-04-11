@@ -1,10 +1,12 @@
 import os
 from typing import Callable, Optional
 
+import uvicorn
 from dotenv import load_dotenv
 from fastapi import FastAPI, Request
-from handler import echo_handler
-from main import TailchatBaseClient
+
+from .handler import command_handler, echo_handler
+from .main import TailchatBaseClient
 
 load_dotenv()
 
@@ -18,10 +20,11 @@ client: Optional[TailchatBaseClient] = None
 message_handler: Optional[Callable[[TailchatBaseClient, dict], None]] = None
 
 
-def set_message_handler(handler: Callable[[TailchatBaseClient, dict], None]=echo_handler):
+def set_message_handler(
+    handler: Callable[[TailchatBaseClient, dict], None] = echo_handler,
+):
     global message_handler
     message_handler = handler
-
 
 
 @app.post("/bot/callback")
@@ -50,15 +53,8 @@ async def bot_callback(request: Request):
 
 
 def run_server(handler: Callable = None, host: str = "0.0.0.0", port: int = 7777):
-    import uvicorn
-    from handler import command_handler
-    
     global client
     client = TailchatBaseClient(host, app_id, app_secret)
     set_message_handler(command_handler)
 
     uvicorn.run(app, host=host, port=port)
-
-
-if __name__ == "__main__":
-    run_server()
