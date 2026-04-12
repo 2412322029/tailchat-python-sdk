@@ -1,3 +1,4 @@
+import inspect
 from typing import Callable, Optional
 
 from .main import TailchatBaseClient, strip_mention_tag
@@ -7,7 +8,7 @@ async def textmsg_help(
     client: TailchatBaseClient, payload: dict, callback: Callable[str]
 ):
     if not payload.get("groupId", ""):
-        await client.send_message(
+        result = await client.send_message(
             {
                 "converseId": payload.get("converseId"),
                 "content": callback(
@@ -16,7 +17,7 @@ async def textmsg_help(
             }
         )
     else:
-        await client.reply_message(
+        result = await client.reply_message(
             {
                 "messageId": payload.get("messageId"),
                 "author": payload.get("messageAuthor"),
@@ -30,6 +31,7 @@ async def textmsg_help(
                 ),
             },
         )
+    return result
 
 
 async def echo_handler(client: TailchatBaseClient, payload: dict):
@@ -79,7 +81,7 @@ class CommandHelper:
 
         return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
-    def handle(self, inputstr: str) -> Optional[str]:
+    async def handle(self, inputstr: str) -> Optional[str]:
         if not inputstr.startswith("/"):
             return None
 
@@ -91,12 +93,14 @@ class CommandHelper:
         args = parts[1:]
 
         if cmd in self.commands:
+            if inspect.iscoroutinefunction(self.commands[cmd]):
+                return await self.commands[cmd](args)
             return self.commands[cmd](args)
         return f"Unknown command: /{cmd}"
 
 
 async def command_handler(client: TailchatBaseClient, payload: dict):
     command_helper = CommandHelper()
-    result = command_helper.handle(strip_mention_tag(payload.get("messageSnippet", "")))
+    result = await command_helper.handle(strip_mention_tag(payload.get("messageSnippet", "")))
     if result:
         await textmsg_help(client, payload, lambda x: result)
